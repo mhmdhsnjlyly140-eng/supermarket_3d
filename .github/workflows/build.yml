@@ -32,16 +32,34 @@ jobs:
       - name: Recreate Android Platform Files
         run: flutter create --platforms=android .
 
-      - name: Inject Permissions
+      # ====== روش مطمئن با پایتون ======
+      - name: Inject Permissions with Python
         run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-feature android:glEsVersion="0x00020000" android:required="true" />\n\n    <application#' $MANIFEST
-          sed -i 's#<application#<application\n        android:hardwareAccelerated="true"#' $MANIFEST
+          python3 -c '
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r") as f:
+              content = f.read()
+          
+          # اضافه کردن مجوزها بعد از تگ manifest
+          permissions = """
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-feature android:glEsVersion="0x00020000" android:required="true" />
+          """
+          if "android.permission.INTERNET" not in content:
+              content = content.replace("<application", permissions + "\n    <application", 1)
+          
+          # اضافه کردن hardwareAccelerated
+          if "android:hardwareAccelerated" not in content:
+              content = content.replace("<application", "<application\n        android:hardwareAccelerated=\"true\"", 1)
+          
+          with open(path, "w") as f:
+              f.write(content)
+          print("Manifest updated successfully!")
+          '
 
       - name: Install Dependencies
         run: flutter pub get
 
-      # ====== مرحله جدید: دانلود فایل threeegl.aar ======
       - name: Download threeegl.aar from flutter_gl repository
         run: |
           mkdir -p android/app/libs/aars
