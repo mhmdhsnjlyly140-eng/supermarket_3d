@@ -28,11 +28,33 @@ jobs:
       - name: Recreate Android Platform Files
         run: flutter create --platforms=android .
 
-      - name: Inject OpenGL and Permissions into AndroidManifest
+      # ====== مرحله جدید: نوشتن مجوزها با پایتون ======
+      - name: Inject Permissions using Python
         run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-feature android:glEsVersion="0x00020000" android:required="true" />\n\n    <application#' $MANIFEST
-          sed -i 's#<application#<application\n        android:hardwareAccelerated="true"#' $MANIFEST
+          python3 -c '
+          import re
+
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r") as f:
+              content = f.read()
+
+          # اضافه کردن مجوزها بعد از تگ manifest و قبل از application
+          permissions = """
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-feature android:glEsVersion="0x00020000" android:required="true" />
+          """
+          if "android.permission.INTERNET" not in content:
+              content = content.replace("<application", permissions + "\n    <application", 1)
+
+          # اضافه کردن hardwareAccelerated به تگ application
+          if "android:hardwareAccelerated" not in content:
+              content = content.replace("<application", "<application\n        android:hardwareAccelerated=\"true\"", 1)
+
+          with open(path, "w") as f:
+              f.write(content)
+          print("Manifest updated successfully!")
+          '
+          echo "=== AndroidManifest.xml با موفقیت به‌روزرسانی شد ==="
 
       - name: Install Dependencies
         run: flutter pub get
