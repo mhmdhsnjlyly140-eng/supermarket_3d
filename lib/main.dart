@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_gl/flutter_gl.dart';
-import 'package:flutter_gl/three_dart.dart' as three;
+import 'package:three_dart/three_dart.dart' as three;
+import 'package:three_dart/three_dart.dart' show FlutterGlPlugin;
 import 'dart:math' as math;
 
 void main() {
