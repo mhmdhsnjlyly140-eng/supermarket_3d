@@ -19,6 +19,7 @@ class _SupermarketGameState extends State<SupermarketGame> {
   three.PerspectiveCamera? camera;
   three.WebGLRenderer? renderer;
   three.Object3D? player;
+  GlobalKey? glKey;
 
   double moveX = 0.0;
   double moveY = 0.0;
@@ -33,46 +34,51 @@ class _SupermarketGameState extends State<SupermarketGame> {
   @override
   void initState() {
     super.initState();
+    glKey = GlobalKey();
     _initGL();
   }
 
   Future<void> _initGL() async {
-    // ۱. صحنه
+    // ۱. ساخت بافت OpenGL برای نمایش روی صفحه
+    final glContext = GlTexture();
+    
+    // ۲. صحنه
     scene = three.Scene();
     scene!.background = three.Color.fromHex32(0x87CEEB);
 
-    // ۲. دوربین
+    // ۳. دوربین
     camera = three.PerspectiveCamera(75, 1, 0.1, 1000);
 
-    // ۳. بازیکن
+    // ۴. بازیکن
     player = three.Object3D();
     player!.position.setValues(0, 1.6, 5);
     player!.add(camera!);
     scene!.add(player!);
 
-    // ۴. نور
+    // ۵. نورپردازی
     scene!.add(three.AmbientLight(0xffffff, 0.7));
     final dirLight = three.DirectionalLight(0xffffff, 0.8);
     dirLight.position.setValues(10, 20, 10);
     scene!.add(dirLight);
 
-    // ۵. زمین - بدون Options، مستقیم پارامتر می‌دیم
+    // ۶. زمین - با Map
     final floorGeo = three.PlaneGeometry(60, 60);
-    final floorMat = three.MeshStandardMaterial(
-      color: 0x888888,
-      side: three.DoubleSide,
-    );
+    final floorMat = three.MeshStandardMaterial({
+      three.MaterialProperty.color: 0x888888,
+      three.MaterialProperty.side: three.DoubleSide,
+    });
     final floor = three.Mesh(floorGeo, floorMat);
     floor.rotation.x = -math.pi / 2;
     scene!.add(floor);
 
-    // ۶. قفسه‌ها
+    // ۷. قفسه‌ها
     _createShelf(-3, -5, 0xff4444);
     _createShelf(0, -5, 0x4444ff);
     _createShelf(3, -5, 0x44ff44);
 
-    // ۷. رندرر - با پارامتر width و height اجباری
+    // ۸. رندرر - با gl اجباری
     renderer = three.WebGLRenderer(three.WebGLRendererParameters(
+      gl: glContext,
       width: 800,
       height: 600,
       antialias: true,
@@ -88,14 +94,18 @@ class _SupermarketGameState extends State<SupermarketGame> {
 
   void _createShelf(double x, double z, int colorHex) {
     final geo = three.BoxGeometry(2, 3, 1);
-    final mat = three.MeshStandardMaterial(color: colorHex);
+    final mat = three.MeshStandardMaterial({
+      three.MaterialProperty.color: colorHex,
+    });
     final shelf = three.Mesh(geo, mat);
     shelf.position.setValues(x, 1.5, z);
     scene!.add(shelf);
 
     for (int i = -1; i <= 1; i++) {
       final itemGeo = three.BoxGeometry(0.3, 0.4, 0.3);
-      final itemMat = three.MeshStandardMaterial(color: 0xffff00);
+      final itemMat = three.MeshStandardMaterial({
+        three.MaterialProperty.color: 0xffff00,
+      });
       final item = three.Mesh(itemGeo, itemMat);
       item.position.setValues(x + (i * 0.6), 3.2, z + 0.3);
       scene!.add(item);
@@ -136,11 +146,12 @@ class _SupermarketGameState extends State<SupermarketGame> {
             Positioned.fill(
               child: GestureDetector(
                 onPanUpdate: _onPanUpdate,
-                // استفاده از Surface ویجت که برای نمایش خروجی GL طراحی شده
-                child: Surface(
-                  key: renderer!.surfaceKey,
-                  width: 800,
-                  height: 600,
+                // استفاده از ویجت GlTexture که بعد از ساخت رندرر ساخته میشه
+                child: KeyedSubtree(
+                  key: glKey,
+                  child: Texture(
+                    textureId: (renderer!.getContext() as GlTexture).textureId,
+                  ),
                 ),
               ),
             )
