@@ -37,16 +37,11 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      # ===== این مرحله جدید: اصلاح خودکار فایل build.gradle پکیج flutter_gl =====
       - name: Fix flutter_gl android build.gradle
         run: |
           PLUGIN_FILE="$HOME/.pub-cache/hosted/pub.dev/flutter_gl-0.0.21/android/build.gradle"
           
-          # ۱. حذف jcenter و جایگزینی با mavenCentral
-          sed -i 's/jcenter()/mavenCentral()/g' $PLUGIN_FILE
-          
-          # ۲. برداشتن apply plugin از اول و اضافه کردنش به اول کد
-          # در فایل فعلی، پلاگین بعد از repositories اعمال میشه که باعث خطا میشه
+          # بازنویسی فایل با اضافه کردن namespace
           cat > $PLUGIN_FILE << 'EOF'
           group 'com.fluttergl.flutter_gl'
           version '1.0'
@@ -71,6 +66,7 @@ jobs:
           }
 
           android {
+              namespace 'com.fluttergl.flutter_gl' // این خط مشکل رو حل می‌کنه
               compileSdkVersion 33
               
               compileOptions {
@@ -85,7 +81,7 @@ jobs:
           }
           EOF
           
-          echo "=== فایل build.gradle پکیج با موفقیت اصلاح شد ==="
+          echo "=== فایل build.gradle با namespace اصلاح شد ==="
 
       - name: Build APK
         run: flutter build apk --release
