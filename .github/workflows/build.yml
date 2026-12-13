@@ -3,7 +3,7 @@ name: Build Flutter APK
 on:
   push:
     branches: [ "main", "master" ]
-  workflow_dispatch: # این یعنی میتونی دستی هم دکمه بیلد رو بزنی
+  workflow_dispatch:
 
 jobs:
   build:
@@ -24,6 +24,21 @@ jobs:
         with:
           channel: 'stable'
           cache: true
+
+      # این مرحله فایل‌های اندروید رو از نو می‌سازه
+      - name: Recreate Android Platform Files
+        run: flutter create --platforms=android .
+
+      # این مرحله مجوزها و تنظیمات OpenGL رو به AndroidManifest اضافه می‌کنه
+      - name: Inject OpenGL and Permissions into AndroidManifest
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          
+          # اضافه کردن مجوز اینترنت و OpenGL
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-feature android:glEsVersion="0x00020000" android:required="true" />\n\n    <application#' $MANIFEST
+          
+          # فعال کردن Hardware Acceleration
+          sed -i 's#<application#<application\n        android:hardwareAccelerated="true"#' $MANIFEST
 
       - name: Install Dependencies
         run: flutter pub get
