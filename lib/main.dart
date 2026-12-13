@@ -38,7 +38,6 @@ class _SupermarketGameState extends State<SupermarketGame> {
 
   Future<void> _initGL() async {
     gl = FlutterGlPlugin();
-    // در نسخه جدید پارامتر ورودی نداره
     await gl.initialize(); 
 
     scene = three.Scene();
@@ -137,9 +136,9 @@ class _SupermarketGameState extends State<SupermarketGame> {
           Positioned.fill(
             child: GestureDetector(
               onPanUpdate: _onPanUpdate,
-              // در نسخه جدید از Texture استفاده میکنیم
+              // فقط این خط تغییر کرد: ! اضافه شد
               child: Texture(
-                textureId: gl.textureId,
+                textureId: gl.textureId!,
               ),
             ),
           ),
