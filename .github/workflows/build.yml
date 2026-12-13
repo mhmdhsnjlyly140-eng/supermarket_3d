@@ -41,7 +41,7 @@ jobs:
         run: |
           PLUGIN_FILE="$HOME/.pub-cache/hosted/pub.dev/flutter_gl-0.0.21/android/build.gradle"
           
-          # بازنویسی فایل با اضافه کردن namespace
+          # بازنویسی فایل با تنظیمات جدید Java و Kotlin
           cat > $PLUGIN_FILE << 'EOF'
           group 'com.fluttergl.flutter_gl'
           version '1.0'
@@ -53,10 +53,12 @@ jobs:
               }
               dependencies {
                   classpath 'com.android.tools.build:gradle:7.4.2'
+                  classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.22'
               }
           }
 
           apply plugin: 'com.android.library'
+          apply plugin: 'kotlin-android' // اضافه شدن این خط برای هماهنگی کاتلین
 
           rootProject.allprojects {
               repositories {
@@ -66,12 +68,16 @@ jobs:
           }
 
           android {
-              namespace 'com.fluttergl.flutter_gl' // این خط مشکل رو حل می‌کنه
+              namespace 'com.fluttergl.flutter_gl'
               compileSdkVersion 33
               
               compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_1_8
-                  targetCompatibility JavaVersion.VERSION_1_8
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = '17' // این خط مشکل اصلی رو حل میکنه
               }
 
               defaultConfig {
@@ -81,7 +87,7 @@ jobs:
           }
           EOF
           
-          echo "=== فایل build.gradle با namespace اصلاح شد ==="
+          echo "=== فایل build.gradle با تنظیمات Java 17 و Kotlin اصلاح شد ==="
 
       - name: Build APK
         run: flutter build apk --release
