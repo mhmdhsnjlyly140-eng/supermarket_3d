@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_gl/flutter_gl.dart';
 import 'package:three_dart/three_dart.dart' as three;
-import 'package:three_dart/three_dart.dart' show FlutterGlPlugin;
 import 'dart:math' as math;
 
 void main() {
@@ -55,8 +55,12 @@ class _SupermarketGameState extends State<SupermarketGame> {
     dirLight.position.set(10, 20, 10);
     scene.add(dirLight);
 
+    // زمین: MeshStandardMaterial حالا یه Map می‌گیره
     final floorGeo = three.PlaneGeometry(60, 60);
-    final floorMat = three.MeshStandardMaterial(color: 0x888888, side: three.DoubleSide);
+    final floorMat = three.MeshStandardMaterial({
+      'color': 0x888888,
+      'side': three.DoubleSide,
+    });
     final floor = three.Mesh(floorGeo, floorMat);
     floor.rotation.x = -math.pi / 2;
     scene.add(floor);
@@ -65,7 +69,11 @@ class _SupermarketGameState extends State<SupermarketGame> {
     _createShelf(0, -5, 0x4444ff);
     _createShelf(3, -5, 0x44ff44);
 
-    renderer = three.WebGLRenderer();
+    // رندرر: حالا یه Map می‌گیره
+    renderer = three.WebGLRenderer({
+      'antialias': true,
+      'alpha': true,
+    });
     renderer.setSize(800, 600);
 
     setState(() { isInitialized = true; });
@@ -74,14 +82,18 @@ class _SupermarketGameState extends State<SupermarketGame> {
 
   void _createShelf(double x, double z, int colorHex) {
     final geo = three.BoxGeometry(2, 3, 1);
-    final mat = three.MeshStandardMaterial(color: colorHex);
+    final mat = three.MeshStandardMaterial({
+      'color': colorHex,
+    });
     final shelf = three.Mesh(geo, mat);
     shelf.position.set(x, 1.5, z);
     scene.add(shelf);
 
     for (int i = -1; i <= 1; i++) {
       final itemGeo = three.BoxGeometry(0.3, 0.4, 0.3);
-      final itemMat = three.MeshStandardMaterial(color: 0xffff00);
+      final itemMat = three.MeshStandardMaterial({
+        'color': 0xffff00,
+      });
       final item = three.Mesh(itemGeo, itemMat);
       item.position.set(x + (i * 0.6), 3.2, z + 0.3);
       scene.add(item);
