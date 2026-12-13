@@ -25,23 +25,67 @@ jobs:
           channel: 'stable'
           cache: true
 
-      # این مرحله فایل‌های اندروید رو از نو می‌سازه
       - name: Recreate Android Platform Files
         run: flutter create --platforms=android .
 
-      # این مرحله مجوزها و تنظیمات OpenGL رو به AndroidManifest اضافه می‌کنه
       - name: Inject OpenGL and Permissions into AndroidManifest
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          
-          # اضافه کردن مجوز اینترنت و OpenGL
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-feature android:glEsVersion="0x00020000" android:required="true" />\n\n    <application#' $MANIFEST
-          
-          # فعال کردن Hardware Acceleration
           sed -i 's#<application#<application\n        android:hardwareAccelerated="true"#' $MANIFEST
 
       - name: Install Dependencies
         run: flutter pub get
+
+      # ===== این مرحله جدید: اصلاح خودکار فایل build.gradle پکیج flutter_gl =====
+      - name: Fix flutter_gl android build.gradle
+        run: |
+          PLUGIN_FILE="$HOME/.pub-cache/hosted/pub.dev/flutter_gl-0.0.21/android/build.gradle"
+          
+          # ۱. حذف jcenter و جایگزینی با mavenCentral
+          sed -i 's/jcenter()/mavenCentral()/g' $PLUGIN_FILE
+          
+          # ۲. برداشتن apply plugin از اول و اضافه کردنش به اول کد
+          # در فایل فعلی، پلاگین بعد از repositories اعمال میشه که باعث خطا میشه
+          cat > $PLUGIN_FILE << 'EOF'
+          group 'com.fluttergl.flutter_gl'
+          version '1.0'
+
+          buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:7.4.2'
+              }
+          }
+
+          apply plugin: 'com.android.library'
+
+          rootProject.allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          android {
+              compileSdkVersion 33
+              
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_1_8
+                  targetCompatibility JavaVersion.VERSION_1_8
+              }
+
+              defaultConfig {
+                  minSdkVersion 21
+                  targetSdkVersion 33
+              }
+          }
+          EOF
+          
+          echo "=== فایل build.gradle پکیج با موفقیت اصلاح شد ==="
 
       - name: Build APK
         run: flutter build apk --release
