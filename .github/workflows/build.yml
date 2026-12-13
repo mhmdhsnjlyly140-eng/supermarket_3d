@@ -29,17 +29,6 @@ jobs:
           flutter-version: '3.16.0'
           cache: true
 
-      - name: Cache Flutter Dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.pub-cache
-          key: ${{ runner.os }}-gradle-pub-${{ hashFiles('**/*.gradle*', '**/pubspec.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-pub-
-
       - name: Recreate Android Platform Files
         run: flutter create --platforms=android .
 
@@ -52,6 +41,14 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      # ====== مرحله جدید: دانلود فایل threeegl.aar ======
+      - name: Download threeegl.aar from flutter_gl repository
+        run: |
+          mkdir -p android/app/libs/aars
+          curl -L -o android/app/libs/aars/threeegl.aar "https://github.com/wasabia/flutter_gl/raw/main/android/src/main/jniLibs/threeegl.aar" || \
+          curl -L -o android/app/libs/aars/threeegl.aar "https://github.com/wasabia/flutter_gl/raw/master/android/src/main/jniLibs/threeegl.aar"
+          ls -la android/app/libs/aars/
+
       - name: Fix Kotlin version in flutter_gl
         run: |
           PLUGIN_FILE="$HOME/.pub-cache/hosted/pub.dev/flutter_gl-0.0.21/android/build.gradle"
@@ -60,14 +57,40 @@ jobs:
             sed -i "s/org.jetbrains.kotlin:kotlin-gradle-plugin:1.3.61/org.jetbrains.kotlin:kotlin-gradle-plugin:1.7.10/g" $PLUGIN_FILE
           fi
 
-      # ====== این خط طلایی: کش کردن Gradle ======
-      - name: Build APK (with Gradle cache warm-up)
+      - name: Create Gradle Init Script to Bypass 429 Error
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle << 'EOF'
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url 'https://repo.huaweicloud.com/repository/maven/' }
+                      google()
+                  }
+              }
+              repositories {
+                  maven { url 'https://repo.huaweicloud.com/repository/maven/' }
+                  google()
+              }
+          }
+          EOF
+
+      - name: Build APK
         run: flutter build apk --release
         env:
           GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=120000"
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Supermarket-3D-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          tag_name: v1.0.${{ github.run_number }}
+          name: "Supermarket 3D v1.0.${{ github.run_number }}"
+          body: |
+            ## نسخه جدید بازی سوپرمارکت سه‌بعدی 🛒🎮
+            - بیلد خودکار شماره: ${{ github.run_number }}
+            **نصب:** فایل APK زیر رو دانلود کن و روی گوشی نصب کن.
+          files: build/app/outputs/flutter-apk/app-release.apk
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
