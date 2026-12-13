@@ -38,7 +38,8 @@ class _SupermarketGameState extends State<SupermarketGame> {
 
   Future<void> _initGL() async {
     gl = FlutterGlPlugin();
-    await gl.initialize({'antialias': true, 'alpha': true, 'width': 800, 'height': 600});
+    // در نسخه جدید پارامتر ورودی نداره
+    await gl.initialize(); 
 
     scene = three.Scene();
     scene.background = three.Color(0x87CEEB);
@@ -55,7 +56,6 @@ class _SupermarketGameState extends State<SupermarketGame> {
     dirLight.position.set(10, 20, 10);
     scene.add(dirLight);
 
-    // زمین: MeshStandardMaterial حالا یه Map می‌گیره
     final floorGeo = three.PlaneGeometry(60, 60);
     final floorMat = three.MeshStandardMaterial({
       'color': 0x888888,
@@ -69,7 +69,6 @@ class _SupermarketGameState extends State<SupermarketGame> {
     _createShelf(0, -5, 0x4444ff);
     _createShelf(3, -5, 0x44ff44);
 
-    // رندرر: حالا یه Map می‌گیره
     renderer = three.WebGLRenderer({
       'antialias': true,
       'alpha': true,
@@ -82,18 +81,14 @@ class _SupermarketGameState extends State<SupermarketGame> {
 
   void _createShelf(double x, double z, int colorHex) {
     final geo = three.BoxGeometry(2, 3, 1);
-    final mat = three.MeshStandardMaterial({
-      'color': colorHex,
-    });
+    final mat = three.MeshStandardMaterial({'color': colorHex});
     final shelf = three.Mesh(geo, mat);
     shelf.position.set(x, 1.5, z);
     scene.add(shelf);
 
     for (int i = -1; i <= 1; i++) {
       final itemGeo = three.BoxGeometry(0.3, 0.4, 0.3);
-      final itemMat = three.MeshStandardMaterial({
-        'color': 0xffff00,
-      });
+      final itemMat = three.MeshStandardMaterial({'color': 0xffff00});
       final item = three.Mesh(itemGeo, itemMat);
       item.position.set(x + (i * 0.6), 3.2, z + 0.3);
       scene.add(item);
@@ -142,7 +137,10 @@ class _SupermarketGameState extends State<SupermarketGame> {
           Positioned.fill(
             child: GestureDetector(
               onPanUpdate: _onPanUpdate,
-              child: gl.browserCanvas ?? const SizedBox(),
+              // در نسخه جدید از Texture استفاده میکنیم
+              child: Texture(
+                textureId: gl.textureId,
+              ),
             ),
           ),
           Positioned(
