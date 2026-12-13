@@ -1,4 +1,4 @@
-name: Build Flutter APK
+name: Build and Release APK
 
 on:
   push:
@@ -8,6 +8,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    
+    # این خط برای دسترسی به توکن گیت‌هاب لازمه
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Repository
@@ -25,36 +29,46 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Cache Pub
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
       - name: Recreate Android Platform Files
         run: flutter create --platforms=android .
 
-      # ====== مرحله جدید: نوشتن مجوزها با پایتون ======
       - name: Inject Permissions using Python
         run: |
           python3 -c '
           import re
-
           path = "android/app/src/main/AndroidManifest.xml"
           with open(path, "r") as f:
               content = f.read()
-
-          # اضافه کردن مجوزها بعد از تگ manifest و قبل از application
           permissions = """
               <uses-permission android:name="android.permission.INTERNET"/>
               <uses-feature android:glEsVersion="0x00020000" android:required="true" />
           """
           if "android.permission.INTERNET" not in content:
               content = content.replace("<application", permissions + "\n    <application", 1)
-
-          # اضافه کردن hardwareAccelerated به تگ application
           if "android:hardwareAccelerated" not in content:
               content = content.replace("<application", "<application\n        android:hardwareAccelerated=\"true\"", 1)
-
           with open(path, "w") as f:
               f.write(content)
           print("Manifest updated successfully!")
           '
-          echo "=== AndroidManifest.xml با موفقیت به‌روزرسانی شد ==="
 
       - name: Install Dependencies
         run: flutter pub get
@@ -62,8 +76,21 @@ jobs:
       - name: Build APK
         run: flutter build apk --release
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      # ====== ساخت خودکار نسخه Release در گیت‌هاب ======
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Supermarket-3D-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          tag_name: v1.0.${{ github.run_number }}
+          name: "Supermarket 3D v1.0.${{ github.run_number }}"
+          body: |
+            ## نسخه جدید بازی سوپرمارکت سه‌بعدی 🛒🎮
+            
+            - بیلد خودکار شماره: ${{ github.run_number }}
+            - تاریخ: ${{ github.event.head_commit.timestamp }}
+            
+            **نصب:** فایل APK زیر رو دانلود کن و روی گوشی نصب کن.
+          files: build/app/outputs/flutter-apk/app-release.apk
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
