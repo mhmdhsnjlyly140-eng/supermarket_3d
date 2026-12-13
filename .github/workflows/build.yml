@@ -1,37 +1,38 @@
-name: Build Unity Android APK
+name: Build Flutter APK
 
 on:
   push:
-    branches: [ "main" ]
-  workflow_dispatch:
+    branches: [ "main", "master" ]
+  workflow_dispatch: # این یعنی میتونی دستی هم دکمه بیلد رو بزنی
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Cache Unity
-        uses: actions/cache@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          path: Library
-          key: Library-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: |
-            Library-
+          distribution: 'zulu'
+          java-version: '17'
 
-      # مرحله اصلی: استفاده از Unity Builder
-      - name: Build project
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
-          targetPlatform: Android
+          channel: 'stable'
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Unity-Test-APK
-          path: build/Android
+          name: Supermarket-3D-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
