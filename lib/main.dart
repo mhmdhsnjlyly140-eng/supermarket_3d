@@ -36,11 +36,11 @@ class _SupermarketGameState extends State<SupermarketGame> {
   }
 
   Future<void> _initGL() async {
-    // ۱. ساخت صحنه
+    // ۱. صحنه
     scene = three.Scene();
-    scene!.background = three.Color(0x87CEEB);
+    scene!.background = three.Color.fromHex32(0x87CEEB);
 
-    // ۲. ساخت دوربین (دید اول شخص)
+    // ۲. دوربین (دید اول شخص)
     camera = three.PerspectiveCamera(75, 1, 0.1, 1000);
 
     // ۳. بازیکن
@@ -57,10 +57,10 @@ class _SupermarketGameState extends State<SupermarketGame> {
 
     // ۵. زمین
     final floorGeo = three.PlaneGeometry(60, 60);
-    final floorMat = three.MeshStandardMaterial().setValues(
+    final floorMat = three.MeshStandardMaterial(three.MeshStandardMaterialOptions(
       color: 0x888888,
       side: three.DoubleSide,
-    );
+    ));
     final floor = three.Mesh(floorGeo, floorMat);
     floor.rotation.x = -math.pi / 2;
     scene!.add(floor);
@@ -70,8 +70,11 @@ class _SupermarketGameState extends State<SupermarketGame> {
     _createShelf(0, -5, 0x4444ff);
     _createShelf(3, -5, 0x44ff44);
 
-    // ۷. رندرر
-    renderer = three.WebGLRenderer();
+    // ۷. رندرر (نسخه جدید نیاز به پارامتر داره)
+    renderer = three.WebGLRenderer(three.WebGLRendererParameters(
+      antialias: true,
+      alpha: true,
+    ));
     renderer!.setSize(800, 600);
     renderer!.setAnimationLoop(_animate);
 
@@ -82,14 +85,18 @@ class _SupermarketGameState extends State<SupermarketGame> {
 
   void _createShelf(double x, double z, int colorHex) {
     final geo = three.BoxGeometry(2, 3, 1);
-    final mat = three.MeshStandardMaterial().setValues(color: colorHex);
+    final mat = three.MeshStandardMaterial(three.MeshStandardMaterialOptions(
+      color: colorHex,
+    ));
     final shelf = three.Mesh(geo, mat);
     shelf.position.setValues(x, 1.5, z);
     scene!.add(shelf);
 
     for (int i = -1; i <= 1; i++) {
       final itemGeo = three.BoxGeometry(0.3, 0.4, 0.3);
-      final itemMat = three.MeshStandardMaterial().setValues(color: 0xffff00);
+      final itemMat = three.MeshStandardMaterial(three.MeshStandardMaterialOptions(
+        color: 0xffff00,
+      ));
       final item = three.Mesh(itemGeo, itemMat);
       item.position.setValues(x + (i * 0.6), 3.2, z + 0.3);
       scene!.add(item);
@@ -101,14 +108,17 @@ class _SupermarketGameState extends State<SupermarketGame> {
 
     final forward = three.Vector3(0, 0, -1);
     forward.applyQuaternion(player!.quaternion);
-    forward.multiplyScalar(moveY * moveSpeed);
+    // multiplyScalar حذف شده → جایگزین: multiply
+    forward.multiply(three.Vector3(moveY * moveSpeed, moveY * moveSpeed, moveY * moveSpeed));
+    // روش صحیح‌تر و امن‌تر:
+    final forwardScaled = three.Vector3(0, 0, moveY * moveSpeed);
+    forwardScaled.applyQuaternion(player!.quaternion);
 
-    final right = three.Vector3(1, 0, 0);
-    right.applyQuaternion(player!.quaternion);
-    right.multiplyScalar(moveX * moveSpeed);
+    final rightScaled = three.Vector3(moveX * moveSpeed, 0, 0);
+    rightScaled.applyQuaternion(player!.quaternion);
 
-    player!.position.add(forward);
-    player!.position.add(right);
+    player!.position.add(forwardScaled);
+    player!.position.add(rightScaled);
 
     player!.rotation.y = -lookX;
     camera!.rotation.x = (-lookY).clamp(-1.4, 1.4);
@@ -132,7 +142,8 @@ class _SupermarketGameState extends State<SupermarketGame> {
             Positioned.fill(
               child: GestureDetector(
                 onPanUpdate: _onPanUpdate,
-                child: renderer!.domElement,
+                // در three_js نسخه جدید، خروجی رندرر یه ویجت مستقیم هست
+                child: renderer!.gl,
               ),
             )
           else
